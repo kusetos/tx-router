@@ -52,4 +52,29 @@ mod tests {
 
         assert_eq!(router.failed_count().await, 1);
     }
+
+    #[tokio::test]
+    async fn test_concurrent_submissions() {
+        let router = TxRouter::new();
+
+        let mut handles = vec![];
+
+        for i in 0..100 {
+            let r = router.clone();
+
+            handles.push(task::spawn(async move {
+                r.submit(Transaction {
+                    id: i,
+                    wallet: "user".into(),
+                    value: i,
+                }).await;
+            }));
+        }
+
+        for h in handles {
+            h.await.unwrap();
+        }
+
+        assert_eq!(router.pending_count().await, 100);
+    }    
 }
