@@ -20,6 +20,23 @@ mod tests {
         assert_eq!(router.pending_count().await, 1);
     }
 
+    #[tokio::test]
+    async fn test_batch_creation() {
+        let message_service = MessageService::new();
+
+        for i in 1..8 {
+            message_service.send_message(Message {
+                id: i,
+                sender: "alice".to_string(),
+                content: format!("Message number {}", i),
+            }).await;
+        }
+
+        let group = message_service.create_group(4).await.unwrap();
+
+        assert_eq!(group.messages.len(), 4);
+        assert_eq!(message_service.pending_messages_count().await, 3);
+    }
 
     #[tokio::test]
     async fn test_finalize_marks_seen() {
