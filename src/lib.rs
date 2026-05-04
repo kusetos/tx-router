@@ -1,0 +1,55 @@
+pub mod router;
+pub mod types;
+
+#[cfg(test)]
+mod tests {
+    use tokio::task;
+    use crate::router::TxRouter;
+    use crate::types::Transaction;
+
+    #[tokio::test]
+    async fn test_submit_and_count() {
+        let router = TxRouter::new();
+
+        router.submit(Transaction {
+            id: 1,
+            wallet: "alice".into(),
+            value: 100,
+        }).await;
+
+        assert_eq!(router.pending_count().await, 1);
+    }
+
+
+    #[tokio::test]
+    async fn test_finalize_marks_seen() {
+        let router = TxRouter::new();
+
+        router.submit(Transaction {
+            id: 10,
+            wallet: "alice".into(),
+            value: 100,
+        }).await;
+
+        let batch = router.build_batch(10).await.unwrap();
+
+        router.finalize_batch(batch).await;
+
+        router.submit(Transaction {
+            id: 10,
+            wallet: "alice".into(),
+            value: 100,
+        }).await;
+
+        assert_eq!(router.pending_count().await, 0);
+    }
+
+    #[tokio::test]
+    async fn test_failed_tracking() {
+        let router = TxRouter::new();
+
+        router.mark_failed(99).await;
+
+        assert_eq!(router.failed_count().await, 1);
+    }
+}
