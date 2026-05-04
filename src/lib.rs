@@ -20,6 +20,23 @@ mod tests {
         assert_eq!(router.pending_count().await, 1);
     }
 
+    #[tokio::test]
+    async fn test_batch_creation() {
+        let router = TxRouter::new();
+
+        for i in 0..5 {
+            router.submit(Transaction {
+                id: i,
+                wallet: "user".into(),
+                value: 10,
+            }).await;
+        }
+
+        let batch = router.build_batch(3).await.unwrap();
+
+        assert_eq!(batch.transactions.len(), 3);
+        assert_eq!(router.pending_count().await, 2);
+    }
 
     #[tokio::test]
     async fn test_finalize_marks_seen() {
