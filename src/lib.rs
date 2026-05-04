@@ -52,4 +52,29 @@ mod tests {
 
         assert_eq!(router.failed_count().await, 1);
     }
+
+    #[tokio::test]
+    async fn test_concurrent_submissions() {
+        let file_manager = FileProcessor::new();
+
+        let mut tasks = vec![];
+
+        for file_id in 1..50 {
+            let manager_clone = file_manager.clone();
+
+            tasks.push(tokio::spawn(async move {
+                manager_clone.process_file(File {
+                    id: file_id,
+                    filename: format!("file_{}.txt", file_id),
+                    content: vec![],
+                }).await;
+            }));
+        }
+
+        for task in tasks {
+            task.await.unwrap();
+        }
+
+        assert_eq!(file_manager.processed_files_count().await, 50);
+    }
 }
