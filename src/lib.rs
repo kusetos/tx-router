@@ -1,11 +1,12 @@
 pub mod router;
 pub mod types;
-
+pub mod message_service;
 #[cfg(test)]
 mod tests {
     use tokio::task;
+    use crate::message_service::MessageService;
     use crate::router::TxRouter;
-    use crate::types::Transaction;
+    use crate::types::{Message, Transaction};
 
     #[tokio::test]
     async fn test_submit_and_count() {

@@ -26,14 +26,15 @@ impl TxRouter {
     // BUG 1: race condition + duplicate logic issue
     // -------------------------
     pub async fn submit(&self, tx: Transaction) {
-        let mut pending = self.pending.lock().await;
-        let seen = self.seen.lock().await;
+        let mut seen = self.seen.lock().await;
 
         if seen.contains(&tx.id) {
             return;
         }
 
-        pending.push(tx);
+        let mut pending = self.pending.lock().await;
+        pending.push(tx.clone());
+        seen.insert(tx.id);
     }
 
     // -------------------------
@@ -46,7 +47,8 @@ impl TxRouter {
             return None;
         }
 
-        let items = pending.drain(0..limit).collect::<Vec<_>>();
+        let take = limit.min(pending.len());
+        let items = pending.drain(0..take).collect::<Vec<_>>();
 
         let mut counter = self.batch_counter.lock().await;
 
@@ -73,7 +75,7 @@ impl TxRouter {
     // BUG 4: seen set not properly updated
     // -------------------------
     pub async fn finalize_batch(&self, batch: Batch) {
-        let seen = self.seen.lock().await;
+        let mut seen = self.seen.lock().await;
 
         for tx in batch.transactions {
             seen.insert(tx.id);
